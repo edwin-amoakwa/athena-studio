@@ -1,0 +1,103 @@
+import { Injectable } from '@angular/core';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { Observable, map } from 'rxjs';
+
+export const ATHENA_API_URL = 'https://api.athena.statelyhub.com/api';
+
+export interface LoginInput { username: string; password: string; }
+export interface UserSession {
+  token: string;
+  username: string;
+  role: 'ADMIN' | 'ORGANIZATION';
+  organizationName?: string;
+  applicationId?: string;
+}
+export interface CreateOrganizationInput { organizationName: string; username: string; password: string; }
+export interface Organization {
+  id: number;
+  name: string;
+  applicationId: string;
+  createdAt: string;
+}
+export interface IngestionResult {
+  status: 'success' | 'error';
+  source?: string;
+  format?: string;
+  chunks_stored?: number;
+  message?: string;
+}
+export interface AskInput {
+  question: string;
+  userId: string;
+  sessionId: string;
+  useContext: boolean;
+  useMemory: boolean;
+  debug: boolean;
+}
+
+@Injectable({ providedIn: 'root' })
+export class AthenaApiService {
+  constructor(private readonly http: HttpClient) {}
+
+  login(input: LoginInput): Observable<UserSession> {
+    return this.http.post<unknown>(`${ATHENA_API_URL}/auth/login`, input).pipe(map((response) => this.toSession(response, input.username)));
+  }
+
+  createOrganization(input: CreateOrganizationInput, token: string): Observable<unknown> {
+    return this.http.post(`${ATHENA_API_URL}/admin/organizations`, input, { headers: this.authHeaders(token) });
+  }
+
+  listOrganizations(token: string): Observable<Organization[]> {
+    return this.http.get<Organization[]>(`${ATHENA_API_URL}/admin/organizations`, { headers: this.authHeaders(token) });
+  }
+
+  ingestFile(file: File, token: string): Observable<IngestionResult> {
+    const body = new FormData();
+    body.append('file', file, file.name);
+    return this.http.post<IngestionResult>(`${ATHENA_API_URL}/documents/ingest`, body, { headers: this.authHeaders(token) });
+  }
+
+  ingestUrl(url: string, token: string): Observable<IngestionResult> {
+    return this.http.post<IngestionResult>(`${ATHENA_API_URL}/documents/ingest-url`, { url }, { headers: this.authHeaders(token) });
+  }
+
+  ask(input: AskInput, token: string): Observable<unknown> {
+    return this.http.post(`${ATHENA_API_URL}/ask`, input, { headers: this.authHeaders(token) });
+  }
+
+  private authHeaders(token: string): HttpHeaders { return new HttpHeaders({ Authorization: `Bearer ${token}` }); }
+
+  private toSession(response: unknown, fallbackUsername: string): UserSession {
+    const payload = this.asRecord(response);
+    const nested = this.asRecord(payload['data']);
+    const source = Object.keys(nested).length ? nested : payload;
+    const token = this.firstString(source, ['token', 'accessToken', 'jwt']);
+    if (!token) throw new Error('The login response did not contain a JWT token.');
+
+    const claims = this.jwtClaims(token);
+    const rawRole = this.firstString(source, ['role', 'userRole']) || this.firstString(claims, ['role', 'roles', 'authorities']);
+    return {
+      token,
+      username: this.firstString(source, ['username', 'userName']) || this.firstString(claims, ['sub', 'username']) || fallbackUsername,
+      role: /ADMIN/i.test(rawRole) && !/ORGANIZATION/i.test(rawRole) ? 'ADMIN' : 'ORGANIZATION',
+      organizationName: this.firstString(source, ['organizationName']) || this.firstString(claims, ['organizationName']),
+      applicationId: this.firstString(source, ['applicationId']) || this.firstString(claims, ['applicationId']),
+    };
+  }
+
+  private asRecord(value: unknown): Record<string, unknown> { return value && typeof value === 'object' ? (value as Record<string, unknown>) : {}; }
+  private firstString(source: Record<string, unknown>, keys: string[]): string {
+    for (const key of keys) {
+      const value = source[key];
+      if (typeof value === 'string' && value.trim()) return value;
+      if (Array.isArray(value)) return value.join(',');
+    }
+    return '';
+  }
+  private jwtClaims(token: string): Record<string, unknown> {
+    try {
+      const encoded = token.split('.')[1]?.replace(/-/g, '+').replace(/_/g, '/');
+      return encoded ? this.asRecord(JSON.parse(atob(encoded))) : {};
+    } catch { return {}; }
+  }
+}
