@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve",
+    "start": "ng serve --port 4890",
     "build": "npm run build:widget && ng build",
     "build:widget": "npm run build --prefix widget",
     "demo:widget": "npm run demo --prefix widget",

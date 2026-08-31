@@ -33,6 +33,8 @@ export interface AskInput {
   useContext: boolean;
   useMemory: boolean;
   debug: boolean;
+  /** Forwarded verbatim. The API ignores unknown fields today; see widget/README.md. */
+  contextParams?: Record<string, string>;
 }
 
 @Injectable({ providedIn: 'root' })

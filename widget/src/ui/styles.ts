@@ -35,7 +35,9 @@ export const PANEL_STYLES = `
     cursor: grab; touch-action: none; user-select: none;
   }
   header.dragging { cursor: grabbing; }
-  header h1 { flex: 1; margin: 0; font-size: 16px; font-weight: 600; }
+  /* min-width:0 lets the flex child shrink so a long windowTitle ellipsises
+     instead of wrapping and growing the header. Full text is in the title attribute. */
+  header h1 { flex: 1; min-width: 0; margin: 0; font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   header button {
     display: flex; align-items: center; justify-content: center; flex: none;
     width: 30px; height: 30px; border: none; border-radius: 50%; cursor: pointer;

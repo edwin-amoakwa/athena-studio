@@ -13,8 +13,15 @@ overlay chat dialog.
 <div data-athena-widget
      data-application-id="YOUR-APPLICATION-ID"
      data-context-params='{"page":"pricing","locale":"en-US"}'></div>
-<script src="https://<athena-studio-host>/widget/athena-widget.js" defer></script>
+<script src="https://athena.statelyhub.com/widget/athena-widget.js" defer></script>
 ```
+
+The bundle is served from the Athena Studio deployment, so embedding sites link to it rather
+than vendoring a copy that drifts out of date.
+
+**In a SPA** (Angular/React/Vue), the `data-*` auto-init will not fire: it scans at
+`DOMContentLoaded`, before the framework has rendered the target. Use `init()` from a
+post-render lifecycle hook instead — see the `astra-erp` navbar for a working example.
 
 For SPAs that need a runtime-resolved target or dynamic context:
 
@@ -36,8 +43,8 @@ chat.setContextParams({ plan: 'enterprise' });
 | `applicationId` **(required)** | `data-application-id` | — | Which organisation's knowledge base to query |
 | `contextParams` | `data-context-params` (JSON) | `{}` | Opaque object forwarded with every request |
 | `target` | (the marked element) | — | Selector/element to mount into (`init()` only) |
-| `buttonLabel` | `data-button-label` | `Ask Athena` | Toggle button text |
-| `title` | `data-title` | `Ask Athena` | Dialog header |
+| `buttonText` | `data-button-text` | `Ask Athena` | Toggle button text |
+| `windowTitle` | `data-window-title` | `Ask Athena` | Chat window header |
 | `welcomeMessage` | `data-welcome-message` | (short default) | Empty-state text |
 | `placeholder` | `data-placeholder` | `Ask a question…` | Input placeholder |
 | `accentColor` | `data-accent-color` | `#4338ca` | Accent colour for button, header and bubbles |
@@ -100,20 +107,22 @@ model output landing on someone else's page.
 
 ```bash
 npm install          # inside widget/
-npm run build        # dist/athena-widget.js (iife) + .esm.js
+npm run build        # ../public/widget/athena-widget.js (iife) + .esm.js
 npm run watch        # rebuild on change, with sourcemaps
 npm run typecheck    # tsc --noEmit (esbuild does not type-check)
-npm run demo         # build + serve demo/ on http://localhost:4300
+npm run demo         # build + serve demo/ on http://localhost:4301
 node demo/dev-server.mjs --stub   # same, but stub /ask locally for offline work
 ```
 
-From the repo root, `npm run build` builds the Angular app, then the widget, then copies both
-bundles into `dist/athena-studio/browser/widget/` — so whatever deploys AthenaStudio also serves
-the embed script. `npm run build:widget` and `npm run demo:widget` skip the Angular build.
+The bundles are built into the Angular app's `public/widget/` (gitignored, generated). That one
+location covers both modes: `ng serve` exposes them at `/widget/athena-widget.js`, and `ng build`
+copies them into `dist/athena-studio/browser/widget/` through the existing assets glob — no copy
+step. From the repo root, `npm run build` builds the widget first, then the Angular app.
+`npm run build:widget` and `npm run demo:widget` skip the Angular build.
 
 The demo page takes `?appId=<uuid>` and an optional `&api=<base-url>`, e.g.
-`http://localhost:4300/?appId=REAL-ID` to hit production, or
-`?appId=demo&api=http://localhost:4300` against the `--stub` server.
+`http://localhost:4301/?appId=REAL-ID` to hit production, or
+`?appId=demo&api=http://localhost:4301` against the `--stub` server.
 
 ## Manual verification checklist
 

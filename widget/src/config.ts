@@ -3,8 +3,8 @@ import { DEFAULT_API_BASE_URL } from './api';
 
 const DEFAULTS: Omit<WidgetConfig, 'applicationId'> = {
   contextParams: {},
-  buttonLabel: 'Ask Athena',
-  title: 'Ask Athena',
+  buttonText: 'Ask Athena',
+  windowTitle: 'Ask Athena',
   welcomeMessage: 'Ask a question and I will answer from this organisation’s documents.',
   placeholder: 'Ask a question…',
   accentColor: '#4338ca',
@@ -60,8 +60,8 @@ export function buildConfig(element: HTMLElement, options: WidgetOptions = {}): 
   return {
     applicationId,
     contextParams,
-    buttonLabel: options.buttonLabel ?? attr(element, 'data-button-label') ?? DEFAULTS.buttonLabel,
-    title: options.title ?? attr(element, 'data-title') ?? DEFAULTS.title,
+    buttonText: options.buttonText ?? attr(element, 'data-button-text') ?? DEFAULTS.buttonText,
+    windowTitle: options.windowTitle ?? attr(element, 'data-window-title') ?? DEFAULTS.windowTitle,
     welcomeMessage:
       options.welcomeMessage ?? attr(element, 'data-welcome-message') ?? DEFAULTS.welcomeMessage,
     placeholder: options.placeholder ?? attr(element, 'data-placeholder') ?? DEFAULTS.placeholder,

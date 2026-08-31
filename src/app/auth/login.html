@@ -1,0 +1,21 @@
+<section class="login-layout">
+  <div class="intro">
+    <p class="eyebrow">Private knowledge, clear answers</p>
+    <h1>Your organization’s intelligence, ready to ask.</h1>
+    <p>Sign in to search your securely isolated documents and turn complex source material into useful answers.</p>
+    <div class="feature-list"><span>Tenant-isolated retrieval</span><span>Source-aware answers</span><span>Secure JWT access</span></div>
+  </div>
+
+  <form class="login-card" (ngSubmit)="signIn()">
+    <div>
+      <p class="eyebrow">Welcome back</p>
+      <h2>Sign in to Athena</h2>
+      <p class="muted">Use your organization or platform-admin account.</p>
+    </div>
+    <label>Username<input name="username" [(ngModel)]="credentials.username" autocomplete="username" required /></label>
+    <label>Password<input name="password" [(ngModel)]="credentials.password" type="password" autocomplete="current-password" required /></label>
+    @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+    <button class="primary-button" [disabled]="loading()" type="submit">{{ loading() ? 'Signing in…' : 'Sign in' }}</button>
+    <p class="helper">Your session is kept only for this browser tab.</p>
+  </form>
+</section>

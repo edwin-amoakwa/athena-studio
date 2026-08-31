@@ -64,7 +64,7 @@ export function renderPanel(
   const shell = el('div', { class: 'shell' });
 
   const header = el('header');
-  header.append(el('h1', { id: titleId }, config.title));
+  header.append(el('h1', { id: titleId, title: config.windowTitle }, config.windowTitle));
   const expandButton = el('button', {
     type: 'button',
     'aria-label': 'Expand chat',

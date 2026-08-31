@@ -1,0 +1,76 @@
+<section class="workspace">
+  <aside class="sidebar">
+    <div>
+      <p class="eyebrow">Organization workspace</p>
+      <h2>{{ auth.session()?.organizationName || auth.session()?.username }}</h2>
+      <p class="muted">Your documents are isolated to this workspace.</p>
+    </div>
+
+    <div class="source-form">
+      <h3>Context parameters</h3>
+      <p>Key/value pairs sent with each question. Rows without a key are skipped.</p>
+      @for (param of contextParams(); track $index) {
+        <div class="param-row">
+          <input type="text" placeholder="Key" [ngModel]="param.key" (ngModelChange)="updateContextParam($index, 'key', $event)" [ngModelOptions]="{ standalone: true }" />
+          <input type="text" placeholder="Value" [ngModel]="param.value" (ngModelChange)="updateContextParam($index, 'value', $event)" [ngModelOptions]="{ standalone: true }" />
+          <button class="param-remove" type="button" aria-label="Remove parameter" [disabled]="contextParams().length === 1" (click)="removeContextParam($index)">×</button>
+        </div>
+      }
+      <button class="secondary-button" type="button" (click)="addContextParam()">Add parameter</button>
+    </div>
+
+    <form class="source-form" (ngSubmit)="ingestFile()">
+      <h3>Upload a document</h3>
+      <p>PDF, DOCX, or TXT. It is added only to this organization’s knowledge base.</p>
+      <label>Document file<input name="documentFile" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" (change)="selectFile($event)" required /></label>
+      @if (selectedFile) { <p class="selected-file">{{ selectedFile.name }}</p> }
+      <button class="secondary-button" [disabled]="loading() || !selectedFile" type="submit">{{ loading() ? 'Uploading…' : 'Upload document' }}</button>
+    </form>
+
+    <form class="source-form" (ngSubmit)="ingestUrl()">
+      <h3>Import a web page</h3>
+      <p>Import a public URL into your organization’s knowledge base.</p>
+      <label>Page URL<input name="sourceUrl" [(ngModel)]="sourceUrl" type="url" placeholder="https://example.com/policy" required /></label>
+      <button class="secondary-button" [disabled]="loading()" type="submit">{{ loading() ? 'Importing…' : 'Import URL' }}</button>
+    </form>
+
+    @if (notice()) { <p class="notice" [class.error]="isErrorNotice()" role="status">{{ notice() }}</p> }
+  </aside>
+
+  <section class="chat-panel">
+    <div class="chat-heading">
+      <div>
+        <p class="eyebrow">Ask Athena</p>
+        <h1>What would you like to know?</h1>
+      </div>
+      <span class="chip"><span class="status-dot"></span> Context on</span>
+    </div>
+
+    <div class="conversation" aria-live="polite">
+      @if (!messages().length) {
+        <div class="empty-state">
+          <span class="spark">✦</span>
+          <h2>Ask about your sources</h2>
+          <p>Answers will use the documents added to this organization’s workspace.</p>
+          <div class="suggestions">
+            <button type="button" (click)="useSuggestion('What are the listing requirements?')">What are the listing requirements?</button>
+            <button type="button" (click)="useSuggestion('Summarize the key obligations.')">Summarize the key obligations.</button>
+          </div>
+        </div>
+      }
+      @for (message of messages(); track message.id) {
+        <article class="message" [class.question]="message.kind === 'question'"><span>{{ message.kind === 'question' ? 'You' : 'Athena' }}</span><p>{{ message.text }}</p></article>
+      }
+      @if (loading()) {
+        <article class="message"><span>Athena</span><p class="thinking">Thinking<span></span><span></span><span></span></p></article>
+      }
+    </div>
+
+    <form class="ask-form" (ngSubmit)="ask()">
+      <label class="sr-only" for="question">Your question</label>
+      <textarea id="question" name="question" [(ngModel)]="question" placeholder="Ask a question about your organization’s documents…" rows="2" required></textarea>
+      <button class="send-button" [disabled]="loading() || !question.trim()" type="submit" aria-label="Send question">↑</button>
+    </form>
+    <p class="disclaimer">Athena may make mistakes. Review original sources before making important decisions.</p>
+  </section>
+</section>

@@ -5,7 +5,8 @@ import { dirname, extname, join, normalize, resolve } from 'node:path';
 
 const widgetRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const stub = process.argv.includes('--stub');
-const port = 4300;
+// 4200 is athena-studio's ng serve and 4300 is astra-app's; stay out of both.
+const port = 4301;
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',

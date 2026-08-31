@@ -18,7 +18,7 @@ export function renderButton(
     style: `--athena-accent: ${config.accentColor}`,
   });
   button.append(el('span', { class: 'athena-button-mark', 'aria-hidden': 'true' }, '✦'));
-  button.append(el('span', {}, config.buttonLabel));
+  button.append(el('span', {}, config.buttonText));
   button.addEventListener('click', onToggle);
 
   root.append(style, button);

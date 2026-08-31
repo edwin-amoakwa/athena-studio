@@ -1,0 +1,52 @@
+<section class="admin-layout">
+  <div class="page-heading">
+    <p class="eyebrow">Platform administration</p>
+    <h1>Organizations</h1>
+    <p>Provision a tenant account. Each organization receives its own application ID and isolated document collection.</p>
+  </div>
+
+  <form class="panel provisioning" (ngSubmit)="createOrganization()">
+    <div class="panel-heading">
+      <div>
+        <h2>Create an organization</h2>
+        <p>Set up the account that will manage its Athena knowledge base.</p>
+      </div>
+      <span class="chip">Admin only</span>
+    </div>
+    <div class="form-grid">
+      <label>Organization name<input name="organizationName" [(ngModel)]="organization.organizationName" placeholder="Acme Corp" required /></label>
+      <label>Admin username<input name="orgUsername" [(ngModel)]="organization.username" placeholder="acme_admin" required /></label>
+      <label class="wide">Temporary password<input name="orgPassword" [(ngModel)]="organization.password" type="password" minlength="8" required /></label>
+    </div>
+    @if (notice()) { <p class="notice" [class.error]="isErrorNotice()" role="status">{{ notice() }}</p> }
+    <div class="form-actions">
+      <p>Share these credentials securely with the organization administrator.</p>
+      <button class="primary-button" [disabled]="loading()" type="submit">{{ loading() ? 'Creating…' : 'Create organization' }}</button>
+    </div>
+  </form>
+
+  <section class="organization-list">
+    <div class="list-heading">
+      <h2>Existing organizations</h2>
+      <button class="text-button" type="button" [disabled]="loading()" (click)="loadOrganizations()">Refresh</button>
+    </div>
+    @if (organizations().length) {
+      <div class="org-table">
+        <div class="org-row table-head"><span>Organization</span><span>Application ID</span><span>Created</span></div>
+        @for (organization of organizations(); track organization.id) {
+          <div class="org-row"><strong>{{ organization.name }}</strong><code>{{ organization.applicationId }}</code><span>{{ organization.createdAt | date:'mediumDate' }}</span></div>
+        }
+      </div>
+    } @else if (!loading()) {
+      <p class="muted">No organizations have been created yet.</p>
+    }
+  </section>
+
+  <aside class="next-step">
+    <span>01</span>
+    <div>
+      <h3>Next: sign in as the organization administrator</h3>
+      <p>They can upload documents, add trusted URLs, and ask questions against only their own documents.</p>
+    </div>
+  </aside>
+</section>

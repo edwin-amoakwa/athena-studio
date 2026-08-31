@@ -17,8 +17,8 @@ export type ContextParams = Record<string, unknown>;
 export type WidgetConfig = {
   applicationId: string;
   contextParams: ContextParams;
-  buttonLabel: string;
-  title: string;
+  buttonText: string;
+  windowTitle: string;
   welcomeMessage: string;
   placeholder: string;
   accentColor: string;
