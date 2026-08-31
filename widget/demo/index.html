@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Athena Widget — host page simulation</title>
+    <style>
+      /* Deliberately aggressive host styles: the widget must be immune to all of this. */
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 40px; font-family: Georgia, serif; background: #0f172a; color: #e2e8f0; }
+      button { background: red !important; color: yellow; font-size: 30px; border: 6px dashed lime; }
+      h1 { font-size: 24px; }
+      section { margin: 32px 0; padding: 20px; background: #1e293b; border-radius: 12px; }
+      code { background: #334155; padding: 2px 6px; border-radius: 4px; }
+      .clipped { height: 50px; overflow: hidden; position: relative; z-index: 0; border: 1px solid #475569; }
+      .filler { height: 600px; background: repeating-linear-gradient(45deg, #1e293b, #1e293b 12px, #273449 12px, #273449 24px); }
+    </style>
+  </head>
+  <body>
+    <h1>Athena widget — third-party host page simulation</h1>
+    <p>
+      Pass a real application id as <code>?appId=&lt;uuid&gt;</code>, and optionally
+      <code>&amp;api=http://localhost:8080/api</code> to target a local backend.
+    </p>
+
+    <section>
+      <h2>1. Auto-init via data attributes</h2>
+      <div
+        data-athena-widget
+        data-application-id=""
+        data-context-params='{"page":"demo","locale":"en-US"}'
+        data-button-label="Ask Athena"
+      ></div>
+    </section>
+
+    <section>
+      <h2>2. Imperative init() inside a clipped container</h2>
+      <p>The button sits in a 50px <code>overflow:hidden</code> box; the dialog must still escape it.</p>
+      <div class="clipped"><div id="athena-chat-manual"></div></div>
+    </section>
+
+    <section>
+      <h2>3. Scroll filler</h2>
+      <div class="filler"></div>
+    </section>
+
+    <script>
+      const params = new URLSearchParams(location.search);
+      const appId = params.get('appId') || '';
+      const api = params.get('api') || undefined;
+      document.querySelector('[data-athena-widget]').setAttribute('data-application-id', appId);
+      window.__athenaDemo = { appId, api };
+    </script>
+    <script src="/widget/athena-widget.js" defer></script>
+    <script defer>
+      window.addEventListener('DOMContentLoaded', () => {
+        const { appId, api } = window.__athenaDemo;
+        window.AthenaWidget.init({
+          applicationId: appId,
+          target: '#athena-chat-manual',
+          apiBaseUrl: api,
+          buttonLabel: 'Need help?',
+          title: 'Support',
+          accentColor: '#0f766e',
+          contextParams: { source: 'imperative-demo' },
+        });
+      });
+    </script>
+  </body>
+</html>

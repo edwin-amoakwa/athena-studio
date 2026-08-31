@@ -1,0 +1,17 @@
+{
+  "name": "athena-widget",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Embeddable Athena chat widget for third-party websites",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "demo": "node scripts/build.mjs && node demo/dev-server.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "typescript": "~5.9.2"
+  }
+}

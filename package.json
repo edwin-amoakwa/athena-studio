@@ -4,7 +4,9 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "build": "ng build",
+    "build": "npm run build:widget && ng build",
+    "build:widget": "npm run build --prefix widget",
+    "demo:widget": "npm run demo --prefix widget",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
   },
