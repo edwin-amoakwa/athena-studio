@@ -32,15 +32,16 @@ describe('AthenaApiService', () => {
     expect(sessionToken).toBe('jwt-token');
   });
 
-  it('posts a secured question with the expected request body', () => {
+  it('posts a secured question with context parameters', () => {
     service.ask(
-      { question: 'What are the listing requirements?', userId: 'user-1', sessionId: 'session-1', useContext: true, useMemory: false, debug: true },
+      { question: 'What are the listing requirements?', userId: 'user-1', sessionId: 'session-1', useContext: true, useMemory: false, debug: true, contextParameters: { companyId: 'astra-erp', subId: 'ghana' } },
       'jwt-token',
     ).subscribe();
 
     const request = http.expectOne('https://api.athena.statelyhub.com/api/ask');
     expect(request.request.headers.get('Authorization')).toBe('Bearer jwt-token');
     expect(request.request.body.question).toBe('What are the listing requirements?');
+    expect(request.request.body.contextParameters).toEqual({ companyId: 'astra-erp', subId: 'ghana' });
     request.flush({ answer: 'Answer' });
   });
 
@@ -53,9 +54,9 @@ describe('AthenaApiService', () => {
     request.flush([]);
   });
 
-  it('uploads a supported document as the multipart file field', () => {
+  it('uploads a document with context parameters as multipart form data', () => {
     const file = new File(['listing requirements'], 'requirements.pdf', { type: 'application/pdf' });
-    service.ingestFile(file, 'org-token').subscribe();
+    service.ingestFile(file, { companyId: 'astra-erp', userId: 'user-123' }, 'org-token').subscribe();
 
     const request = http.expectOne('https://api.athena.statelyhub.com/api/documents/ingest');
     expect(request.request.method).toBe('POST');
@@ -63,6 +64,17 @@ describe('AthenaApiService', () => {
     const uploaded = (request.request.body as FormData).get('file') as File;
     expect(uploaded.name).toBe('requirements.pdf');
     expect(uploaded.type).toBe('application/pdf');
+    expect((request.request.body as FormData).get('contextParameters')).toBe('{"companyId":"astra-erp","userId":"user-123"}');
     request.flush({ status: 'success', source: 'requirements.pdf', format: 'pdf', chunks_stored: 1 });
+  });
+
+  it('imports a URL with context parameters', () => {
+    service.ingestUrl('https://astraerp.com', { companyId: 'astra-erp', subId: 'ghana' }, 'org-token').subscribe();
+
+    const request = http.expectOne('https://api.athena.statelyhub.com/api/documents/ingest-url');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer org-token');
+    expect(request.request.body).toEqual({ url: 'https://astraerp.com', contextParameters: { companyId: 'astra-erp', subId: 'ghana' } });
+    request.flush({ status: 'success', source: 'https://astraerp.com', format: 'html', chunks_stored: 1 });
   });
 });

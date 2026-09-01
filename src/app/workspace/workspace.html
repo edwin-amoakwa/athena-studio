@@ -8,15 +8,15 @@
 
     <div class="source-form">
       <h3>Context parameters</h3>
-      <p>Key/value pairs sent with each question. Rows without a key are skipped.</p>
-      @for (param of contextParams(); track $index) {
+      <p>Applied to new sources and sent with each question. Rows without a key are skipped.</p>
+      @for (param of contextParameters(); track $index) {
         <div class="param-row">
-          <input type="text" placeholder="Key" [ngModel]="param.key" (ngModelChange)="updateContextParam($index, 'key', $event)" [ngModelOptions]="{ standalone: true }" />
-          <input type="text" placeholder="Value" [ngModel]="param.value" (ngModelChange)="updateContextParam($index, 'value', $event)" [ngModelOptions]="{ standalone: true }" />
-          <button class="param-remove" type="button" aria-label="Remove parameter" [disabled]="contextParams().length === 1" (click)="removeContextParam($index)">×</button>
+          <input type="text" placeholder="Key" [ngModel]="param.key" (ngModelChange)="updateContextParameter($index, 'key', $event)" [ngModelOptions]="{ standalone: true }" />
+          <input type="text" placeholder="Value" [ngModel]="param.value" (ngModelChange)="updateContextParameter($index, 'value', $event)" [ngModelOptions]="{ standalone: true }" />
+          <button class="param-remove" type="button" aria-label="Remove parameter" [disabled]="contextParameters().length === 1" (click)="removeContextParameter($index)">×</button>
         </div>
       }
-      <button class="secondary-button" type="button" (click)="addContextParam()">Add parameter</button>
+      <button class="secondary-button" type="button" (click)="addContextParameter()">Add parameter</button>
     </div>
 
     <form class="source-form" (ngSubmit)="ingestFile()">
