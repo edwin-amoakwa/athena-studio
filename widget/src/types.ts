@@ -28,12 +28,17 @@ export type WidgetConfig = {
 
 export type WidgetOptions = Partial<Omit<WidgetConfig, 'applicationId'>> & {
   applicationId?: string;
+  /** Element to render the widget's own button into. */
   target?: string | HTMLElement;
+  /** Any existing element whose click should toggle the chat, when the host supplies its own UI. */
+  trigger?: string | HTMLElement;
 };
 
 export type WidgetInstance = {
   open: () => void;
   close: () => void;
+  toggle: () => void;
+  isOpen: () => boolean;
   destroy: () => void;
   setContextParams: (params: ContextParams) => void;
 };

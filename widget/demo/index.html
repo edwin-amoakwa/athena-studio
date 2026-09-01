@@ -40,7 +40,15 @@
     </section>
 
     <section>
-      <h2>3. Scroll filler</h2>
+      <h2>3. Host-supplied trigger (any element)</h2>
+      <p>No widget button here — these are the host page's own elements, wired via <code>trigger</code> and via the returned handle.</p>
+      <p><a href="#" id="athena-link">Open support chat (a link)</a></p>
+      <p><span id="athena-span" style="cursor:pointer;text-decoration:underline">Open it from a plain span</span></p>
+      <p><button id="athena-own-button">My own button (calls chat.open())</button></p>
+    </section>
+
+    <section>
+      <h2>4. Scroll filler</h2>
       <div class="filler"></div>
     </section>
 
@@ -64,6 +72,32 @@
           accentColor: '#0f766e',
           contextParams: { source: 'imperative-demo' },
         });
+
+        // A host element as the trigger: the widget renders no button of its own.
+        window.AthenaWidget.init({
+          applicationId: appId,
+          apiBaseUrl: api,
+          trigger: '#athena-link',
+          windowTitle: 'Support (link trigger)',
+          accentColor: '#b45309',
+        });
+
+        window.AthenaWidget.init({
+          applicationId: appId,
+          apiBaseUrl: api,
+          trigger: document.getElementById('athena-span'),
+          windowTitle: 'Support (span trigger)',
+          accentColor: '#7c3aed',
+        });
+
+        // Fully headless: no target, no trigger — the host drives the handle.
+        const chat = window.AthenaWidget.init({
+          applicationId: appId,
+          apiBaseUrl: api,
+          windowTitle: 'Support (headless)',
+          accentColor: '#be123c',
+        });
+        document.getElementById('athena-own-button').addEventListener('click', () => chat.open());
       });
     </script>
   </body>

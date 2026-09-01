@@ -6,8 +6,18 @@ import { getOrCreateId, loadTranscript, saveTranscript } from '../utils/storage'
 import { uuid } from '../utils/uuid';
 import { renderButton } from './button';
 import { renderPanel } from './panel';
+import { bindTrigger } from './trigger';
 
-export function mount(target: HTMLElement, config: WidgetConfig): WidgetInstance {
+type Hosts = {
+  /** Element the widget renders its own button into. Omitted when the host supplies the UI. */
+  target?: HTMLElement | null;
+  /** An existing host element whose click should toggle the chat. */
+  trigger?: HTMLElement | null;
+};
+
+/** With neither target nor trigger the widget is headless: the host drives open()/close()/toggle(). */
+export function mount(config: WidgetConfig, hosts: Hosts = {}): WidgetInstance {
+  const { target = null, trigger = null } = hosts;
   const activeConfig = { ...config };
   const userId = getOrCreateId(config.applicationId, 'userId');
   const sessionId = getOrCreateId(config.applicationId, 'sessionId');
@@ -43,8 +53,10 @@ export function mount(target: HTMLElement, config: WidgetConfig): WidgetInstance
     }
   };
 
-  const buttonRoot = target.shadowRoot ?? target.attachShadow({ mode: 'open' });
-  const button = renderButton(buttonRoot, activeConfig, () => store.set({ open: !store.get().open }));
+  const toggle = () => store.set({ open: !store.get().open });
+  const buttonRoot = target ? target.shadowRoot ?? target.attachShadow({ mode: 'open' }) : null;
+  const button = buttonRoot ? renderButton(buttonRoot, activeConfig, toggle) : null;
+  const unbindTrigger = trigger ? bindTrigger(trigger, toggle) : null;
 
   const panel = renderPanel(activeConfig, store, (question) => void ask(question), `athena-title-${uuid()}`);
 
@@ -52,26 +64,31 @@ export function mount(target: HTMLElement, config: WidgetConfig): WidgetInstance
   const unsubscribe = store.subscribe((state) => {
     if (state.open === wasOpen) return;
     wasOpen = state.open;
-    button.setAttribute('aria-expanded', String(state.open));
+    button?.setAttribute('aria-expanded', String(state.open));
+    trigger?.setAttribute('aria-expanded', String(state.open));
     if (state.open) {
       panel.open();
     } else {
       panel.close();
-      button.focus();
+      // Return focus to whichever element opened it; headless hosts keep their own focus handling.
+      (button ?? trigger)?.focus();
     }
   });
 
   return {
     open: () => store.set({ open: true }),
     close: () => store.set({ open: false }),
+    toggle,
+    isOpen: () => store.get().open,
     setContextParams: (params: ContextParams) => {
       activeConfig.contextParams = params;
     },
     destroy: () => {
       unsubscribe();
       panel.destroy();
-      buttonRoot.replaceChildren();
-      target.removeAttribute('data-athena-widget-mounted');
+      unbindTrigger?.();
+      buttonRoot?.replaceChildren();
+      target?.removeAttribute('data-athena-widget-mounted');
     },
   };
 }

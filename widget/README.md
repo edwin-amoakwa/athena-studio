@@ -23,7 +23,9 @@ than vendoring a copy that drifts out of date.
 `DOMContentLoaded`, before the framework has rendered the target. Use `init()` from a
 post-render lifecycle hook instead — see the `astra-erp` navbar for a working example.
 
-For SPAs that need a runtime-resolved target or dynamic context:
+### Three ways to bind
+
+**1. `target` — the widget renders its own button into your element.**
 
 ```js
 const chat = window.AthenaWidget.init({
@@ -31,9 +33,41 @@ const chat = window.AthenaWidget.init({
   target: '#athena-chat',          // CSS selector or HTMLElement
   contextParams: { plan: 'pro' },
 });
+```
 
-chat.open();                        // also: close(), destroy()
+**2. `trigger` — your own UI element opens the chat.** Any element works: a button, link,
+icon, menu item, or a plain `div`/`span`. The widget renders no button of its own; it just
+toggles the window when that element is clicked.
+
+```js
+window.AthenaWidget.init({
+  applicationId: 'YOUR-APPLICATION-ID',
+  trigger: '#my-help-link',        // CSS selector or HTMLElement
+});
+```
+
+The trigger gets `aria-haspopup="dialog"` and an `aria-expanded` that tracks the window. If
+it is not already an interactive element, it also gets `role="button"`, `tabindex="0"`, and
+Enter/Space handling, so a `div` trigger stays keyboard- and screen-reader-accessible.
+`destroy()` removes the listeners and every attribute the widget added.
+
+**3. Headless — no `target`, no `trigger`.** You drive the returned handle from wherever you
+like: a click handler, a keyboard shortcut, a router event.
+
+```js
+const chat = window.AthenaWidget.init({ applicationId: 'YOUR-APPLICATION-ID' });
+myButton.addEventListener('click', () => chat.open());
+```
+
+Every mode returns the same handle:
+
+```js
+chat.open();
+chat.close();
+chat.toggle();
+chat.isOpen();                      // boolean
 chat.setContextParams({ plan: 'enterprise' });
+chat.destroy();
 ```
 
 ## Configuration
@@ -42,7 +76,8 @@ chat.setContextParams({ plan: 'enterprise' });
 |---|---|---|---|
 | `applicationId` **(required)** | `data-application-id` | — | Which organisation's knowledge base to query |
 | `contextParams` | `data-context-params` (JSON) | `{}` | Opaque object forwarded with every request |
-| `target` | (the marked element) | — | Selector/element to mount into (`init()` only) |
+| `target` | (the marked element) | — | Element to render the widget's own button into (`init()` only) |
+| `trigger` | *(JS only)* | — | Any existing element whose click toggles the chat; no widget button is rendered |
 | `buttonText` | `data-button-text` | `Ask Athena` | Toggle button text |
 | `windowTitle` | `data-window-title` | `Ask Athena` | Chat window header |
 | `welcomeMessage` | `data-welcome-message` | (short default) | Empty-state text |

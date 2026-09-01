@@ -31,13 +31,13 @@ function parseContextParams(raw: string | null): ContextParams {
   }
 }
 
-function attr(element: HTMLElement, name: string): string | null {
-  const value = element.getAttribute(name);
+function attr(element: HTMLElement | null, name: string): string | null {
+  const value = element?.getAttribute(name) ?? null;
   return value && value.trim() ? value.trim() : null;
 }
 
 /** Explicit init() options win; unspecified fields fall back to the element's data-* attributes, then defaults. */
-export function buildConfig(element: HTMLElement, options: WidgetOptions = {}): WidgetConfig | null {
+export function buildConfig(element: HTMLElement | null, options: WidgetOptions = {}): WidgetConfig | null {
   const applicationId = (options.applicationId ?? attr(element, 'data-application-id') ?? '').trim();
   if (!applicationId) {
     console.error('[AthenaWidget] "applicationId" is required — the widget was not rendered.');
@@ -52,7 +52,7 @@ export function buildConfig(element: HTMLElement, options: WidgetOptions = {}): 
       console.warn('[AthenaWidget] "contextParams" must be a plain object; ignoring it.');
     }
   } else {
-    contextParams = parseContextParams(element.getAttribute('data-context-params'));
+    contextParams = parseContextParams(element?.getAttribute('data-context-params') ?? null);
   }
 
   const useMemoryAttr = attr(element, 'data-use-memory');
