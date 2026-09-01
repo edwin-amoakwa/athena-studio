@@ -26,6 +26,8 @@ export interface IngestionResult {
   chunks_stored?: number;
   message?: string;
 }
+export type ContextParameters = Record<string, string>;
+
 export interface AskInput {
   question: string;
   userId: string;
@@ -33,8 +35,7 @@ export interface AskInput {
   useContext: boolean;
   useMemory: boolean;
   debug: boolean;
-  /** Forwarded verbatim. The API ignores unknown fields today; see widget/README.md. */
-  contextParams?: Record<string, string>;
+  contextParameters?: ContextParameters;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -53,14 +54,15 @@ export class AthenaApiService {
     return this.http.get<Organization[]>(`${ATHENA_API_URL}/admin/organizations`, { headers: this.authHeaders(token) });
   }
 
-  ingestFile(file: File, token: string): Observable<IngestionResult> {
+  ingestFile(file: File, contextParameters: ContextParameters, token: string): Observable<IngestionResult> {
     const body = new FormData();
     body.append('file', file, file.name);
+    body.append('contextParameters', JSON.stringify(contextParameters));
     return this.http.post<IngestionResult>(`${ATHENA_API_URL}/documents/ingest`, body, { headers: this.authHeaders(token) });
   }
 
-  ingestUrl(url: string, token: string): Observable<IngestionResult> {
-    return this.http.post<IngestionResult>(`${ATHENA_API_URL}/documents/ingest-url`, { url }, { headers: this.authHeaders(token) });
+  ingestUrl(url: string, contextParameters: ContextParameters, token: string): Observable<IngestionResult> {
+    return this.http.post<IngestionResult>(`${ATHENA_API_URL}/documents/ingest-url`, { url, contextParameters }, { headers: this.authHeaders(token) });
   }
 
   ask(input: AskInput, token: string): Observable<unknown> {

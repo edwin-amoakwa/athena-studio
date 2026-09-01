@@ -1,8 +1,10 @@
 <main class="shell">
   <header class="topbar">
-    <a class="brand" href="/" aria-label="Athena Studio home"><span class="brand-mark">A</span><span>Athena <b>Studio</b></span></a>
+    <a class="brand" href="/" aria-label="Athena Studio home"><span class="brand-mark">A</span><span>Athena
+        <b>Studio</b></span></a>
     @if (auth.isAuthenticated()) {
-      <div class="account"><span class="status-dot"></span><span>{{ auth.session()?.username }}</span><button class="text-button" type="button" (click)="logout()">Sign out</button></div>
+    <div class="account"><span class="status-dot"></span><span>{{ auth.session()?.username }}</span><button
+        class="text-button" type="button" (click)="logout()">Sign out</button></div>
     }
   </header>
 

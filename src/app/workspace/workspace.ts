@@ -1,11 +1,11 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../services/auth.service';
-import { AthenaApiService } from '../services/athena-api.service';
+import { AthenaApiService, ContextParameters } from '../services/athena-api.service';
 import { answerFrom, ingestionNotice, messageFor } from '../shared/api-messages';
 
 type Message = { id: string; kind: 'question' | 'answer'; text: string };
-type ContextParam = { key: string; value: string };
+type ContextParameterRow = { key: string; value: string };
 
 @Component({ selector: 'app-workspace', imports: [FormsModule], templateUrl: './workspace.html' })
 export class Workspace {
@@ -16,7 +16,7 @@ export class Workspace {
   protected readonly notice = signal('');
   protected readonly isErrorNotice = signal(false);
   protected readonly messages = signal<Message[]>([]);
-  protected readonly contextParams = signal<ContextParam[]>([{ key: '', value: '' }]);
+  protected readonly contextParameters = signal<ContextParameterRow[]>([{ key: '', value: '' }]);
   protected sourceUrl = '';
   protected question = '';
   protected selectedFile: File | null = null;
@@ -42,7 +42,7 @@ export class Workspace {
       return;
     }
     this.startRequest();
-    this.api.ingestFile(file, token).subscribe({
+    this.api.ingestFile(file, this.contextParametersPayload(), token).subscribe({
       next: (response) => {
         this.loading.set(false);
         this.notice.set(ingestionNotice(response));
@@ -56,7 +56,7 @@ export class Workspace {
     const token = this.auth.getToken();
     if (!token) return;
     this.startRequest();
-    this.api.ingestUrl(this.sourceUrl.trim(), token).subscribe({
+    this.api.ingestUrl(this.sourceUrl.trim(), this.contextParametersPayload(), token).subscribe({
       next: (response) => {
         this.loading.set(false);
         this.notice.set(ingestionNotice(response));
@@ -75,7 +75,7 @@ export class Workspace {
     this.loading.set(true);
     this.notice.set('');
     this.api
-      .ask({ question, userId: this.userId, sessionId: this.sessionId, useContext: true, useMemory: false, debug: true, contextParams: this.contextParamsPayload() }, token)
+      .ask({ question, userId: this.userId, sessionId: this.sessionId, useContext: true, useMemory: false, debug: true, contextParameters: this.contextParametersPayload() }, token)
       .subscribe({
         next: (response) => {
           this.loading.set(false);
@@ -92,21 +92,21 @@ export class Workspace {
     this.question = value;
   }
 
-  protected addContextParam(): void {
-    this.contextParams.update((items) => [...items, { key: '', value: '' }]);
+  protected addContextParameter(): void {
+    this.contextParameters.update((items) => [...items, { key: '', value: '' }]);
   }
 
-  protected removeContextParam(index: number): void {
-    this.contextParams.update((items) => items.filter((_, i) => i !== index));
+  protected removeContextParameter(index: number): void {
+    this.contextParameters.update((items) => items.filter((_, i) => i !== index));
   }
 
-  protected updateContextParam(index: number, field: 'key' | 'value', value: string): void {
-    this.contextParams.update((items) => items.map((item, i) => (i === index ? { ...item, [field]: value } : item)));
+  protected updateContextParameter(index: number, field: keyof ContextParameterRow, value: string): void {
+    this.contextParameters.update((items) => items.map((item, i) => (i === index ? { ...item, [field]: value } : item)));
   }
 
-  /** Rows without a key are dropped; the rest become the object sent with each question. */
-  private contextParamsPayload(): Record<string, string> {
-    return Object.fromEntries(this.contextParams().filter((item) => item.key.trim()).map((item) => [item.key.trim(), item.value]));
+  /** Rows without a key are omitted. The payload is used for ingestion and retrieval. */
+  private contextParametersPayload(): ContextParameters {
+    return Object.fromEntries(this.contextParameters().filter((item) => item.key.trim()).map((item) => [item.key.trim(), item.value.trim()]));
   }
 
   private startRequest(): void {
