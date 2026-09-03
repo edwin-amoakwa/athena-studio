@@ -36,6 +36,7 @@ export interface AskInput {
   useMemory: boolean;
   debug: boolean;
   model?: string;
+  applicationId?: string;
   contextParameters?: ContextParameters;
   chatHistory?: Array<{ role: string; content: string }>;
 }
@@ -83,12 +84,18 @@ export class AthenaApiService {
     return this.http.get<string[]>(`${ATHENA_API_URL}/models`, { headers: this.authHeaders(token) });
   }
 
-  listSessions(token: string): Observable<ApiChatSession[]> {
-    return this.http.get<ApiChatSession[]>(`${ATHENA_API_URL}/sessions`, { headers: this.authHeaders(token) });
+  listSessions(token: string, applicationId?: string): Observable<ApiChatSession[]> {
+    const url = applicationId
+      ? `${ATHENA_API_URL}/sessions?applicationId=${encodeURIComponent(applicationId)}`
+      : `${ATHENA_API_URL}/sessions`;
+    return this.http.get<ApiChatSession[]>(url, { headers: this.authHeaders(token) });
   }
 
-  deleteSession(sessionId: string, token: string): Observable<unknown> {
-    return this.http.delete(`${ATHENA_API_URL}/sessions/${sessionId}`, { headers: this.authHeaders(token) });
+  deleteSession(sessionId: string, token: string, applicationId?: string): Observable<unknown> {
+    const url = applicationId
+      ? `${ATHENA_API_URL}/sessions/${sessionId}?applicationId=${encodeURIComponent(applicationId)}`
+      : `${ATHENA_API_URL}/sessions/${sessionId}`;
+    return this.http.delete(url, { headers: this.authHeaders(token) });
   }
 
   ingestFile(file: File, contextParameters: ContextParameters, token: string): Observable<IngestionResult> {

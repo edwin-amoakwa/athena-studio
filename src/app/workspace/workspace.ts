@@ -43,8 +43,10 @@ export class Workspace implements OnInit {
     this.loadSessionsFromStorage();
 
     const token = this.auth.getToken();
+    const appId = this.auth.session()?.applicationId || this.auth.session()?.username;
+
     if (token) {
-      this.api.listSessions(token).subscribe({
+      this.api.listSessions(token, appId).subscribe({
         next: (apiSessions) => {
           if (apiSessions && apiSessions.length > 0) {
             const list: ChatSession[] = apiSessions.map((s) => ({
@@ -112,8 +114,10 @@ export class Workspace implements OnInit {
   protected deleteSession(id: string, event: Event): void {
     event.stopPropagation();
     const token = this.auth.getToken();
+    const appId = this.auth.session()?.applicationId || this.auth.session()?.username;
+
     if (token) {
-      this.api.deleteSession(id, token).subscribe({ error: () => {} });
+      this.api.deleteSession(id, token, appId).subscribe({ error: () => {} });
     }
 
     const updated = this.sessions().filter((s) => s.id !== id);
@@ -184,6 +188,7 @@ export class Workspace implements OnInit {
 
     const currentSessionId = this.activeSessionId();
     const currentModel = this.selectedModel;
+    const appId = this.auth.session()?.applicationId || this.auth.session()?.username;
     const existingMessages = this.messages();
 
     const historyPayload = existingMessages.map((m) => ({
@@ -210,6 +215,7 @@ export class Workspace implements OnInit {
           useMemory: false,
           debug: true,
           model: currentModel,
+          applicationId: appId,
           contextParameters: this.contextParametersPayload(),
           chatHistory: historyPayload,
         },
@@ -290,7 +296,7 @@ export class Workspace implements OnInit {
   }
 
   private storageKey(): string {
-    const appId = this.auth.session()?.applicationId || 'default';
+    const appId = this.auth.session()?.applicationId || this.auth.session()?.username || 'default';
     return `athena_studio_sessions_${appId}`;
   }
 
