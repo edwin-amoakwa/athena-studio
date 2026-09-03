@@ -6,6 +6,33 @@
       <p class="muted">Your documents are isolated to this workspace.</p>
     </div>
 
+    <div class="session-section">
+      <div class="session-heading">
+        <h3>Chat sessions</h3>
+        <button class="new-session-button" type="button" (click)="createNewSession()">+ New session</button>
+      </div>
+      <div class="session-list">
+        @for (sessionItem of sessions(); track sessionItem.id) {
+          <div
+            class="session-item"
+            [class.active]="sessionItem.id === activeSessionId()"
+            (click)="selectSession(sessionItem.id)"
+            tabindex="0"
+            role="button"
+          >
+            <span class="session-icon">💬</span>
+            <span class="session-title">{{ sessionItem.title }}</span>
+            <button
+              class="session-delete"
+              type="button"
+              aria-label="Delete session"
+              (click)="deleteSession(sessionItem.id, $event)"
+            >×</button>
+          </div>
+        }
+      </div>
+    </div>
+
     <div class="source-form">
       <h3>Context parameters</h3>
       <p>Applied to new sources and sent with each question. Rows without a key are skipped.</p>
@@ -43,7 +70,17 @@
         <p class="eyebrow">Ask Athena</p>
         <h1>What would you like to know?</h1>
       </div>
-      <span class="chip"><span class="status-dot"></span> Context on</span>
+      <div class="chat-controls">
+        <div class="model-select-wrapper">
+          <label for="modelSelect" class="sr-only">LLM Model</label>
+          <select id="modelSelect" name="selectedModel" [(ngModel)]="selectedModel" class="model-select" aria-label="Select LLM model">
+            @for (modelName of availableModels(); track modelName) {
+              <option [value]="modelName">{{ modelName }}</option>
+            }
+          </select>
+        </div>
+        <span class="chip"><span class="status-dot"></span> Context on</span>
+      </div>
     </div>
 
     <div class="conversation" aria-live="polite">
@@ -59,10 +96,16 @@
         </div>
       }
       @for (message of messages(); track message.id) {
-        <article class="message" [class.question]="message.kind === 'question'"><span>{{ message.kind === 'question' ? 'You' : 'Athena' }}</span><p>{{ message.text }}</p></article>
+        <article class="message" [class.question]="message.kind === 'question'">
+          <span>{{ message.kind === 'question' ? 'You' : ('Athena' + (message.model ? ' • ' + message.model : '')) }}</span>
+          <p [innerHTML]="formatMessageText(message.text)"></p>
+        </article>
       }
       @if (loading()) {
-        <article class="message"><span>Athena</span><p class="thinking">Thinking<span></span><span></span><span></span></p></article>
+        <article class="message">
+          <span>Athena • {{ selectedModel }}</span>
+          <p class="thinking">Thinking<span></span><span></span><span></span></p>
+        </article>
       }
     </div>
 

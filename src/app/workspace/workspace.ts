@@ -1,14 +1,22 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../services/auth.service';
 import { AthenaApiService, ContextParameters } from '../services/athena-api.service';
 import { answerFrom, ingestionNotice, messageFor } from '../shared/api-messages';
 
-type Message = { id: string; kind: 'question' | 'answer'; text: string };
+type Message = { id: string; kind: 'question' | 'answer'; text: string; model?: string };
 type ContextParameterRow = { key: string; value: string };
 
+export type ChatSession = {
+  id: string;
+  title: string;
+  createdAt: number;
+  updatedAt: number;
+  messages: Message[];
+};
+
 @Component({ selector: 'app-workspace', imports: [FormsModule], templateUrl: './workspace.html' })
-export class Workspace {
+export class Workspace implements OnInit {
   readonly auth = inject(AuthService);
   private readonly api = inject(AthenaApiService);
 
@@ -16,13 +24,81 @@ export class Workspace {
   protected readonly notice = signal('');
   protected readonly isErrorNotice = signal(false);
   protected readonly messages = signal<Message[]>([]);
+  protected readonly sessions = signal<ChatSession[]>([]);
+  protected readonly activeSessionId = signal<string>('');
   protected readonly contextParameters = signal<ContextParameterRow[]>([{ key: '', value: '' }]);
+  protected readonly availableModels = signal<string[]>([
+    'qwen2.5:1.5b',
+    'qwen2.5:7b-instruct-q4_K_M',
+    'llama3.1:8b-instruct-q4_K_M',
+  ]);
+  protected selectedModel = 'qwen2.5:1.5b';
   protected sourceUrl = '';
   protected question = '';
   protected selectedFile: File | null = null;
 
   private readonly userId = crypto.randomUUID();
-  private readonly sessionId = crypto.randomUUID();
+
+  ngOnInit(): void {
+    this.loadSessionsFromStorage();
+
+    const token = this.auth.getToken();
+    if (token) {
+      this.api.listModels(token).subscribe({
+        next: (models) => {
+          if (models && models.length > 0) {
+            this.availableModels.set(models);
+            if (!models.includes(this.selectedModel)) {
+              this.selectedModel = models[0];
+            }
+          }
+        },
+        error: () => {
+          // Fall back to default model list if endpoint fails or offline
+        },
+      });
+    }
+  }
+
+  protected createNewSession(): void {
+    const newId = crypto.randomUUID();
+    const newSession: ChatSession = {
+      id: newId,
+      title: 'New Chat',
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      messages: [],
+    };
+    const updated = [newSession, ...this.sessions()];
+    this.activeSessionId.set(newId);
+    this.messages.set([]);
+    this.saveSessionsToStorage(updated);
+  }
+
+  protected selectSession(id: string): void {
+    const target = this.sessions().find((s) => s.id === id);
+    if (target) {
+      this.activeSessionId.set(id);
+      this.messages.set(target.messages || []);
+    }
+  }
+
+  protected deleteSession(id: string, event: Event): void {
+    event.stopPropagation();
+    const updated = this.sessions().filter((s) => s.id !== id);
+    if (this.activeSessionId() === id) {
+      if (updated.length > 0) {
+        this.activeSessionId.set(updated[0].id);
+        this.messages.set(updated[0].messages || []);
+        this.saveSessionsToStorage(updated);
+      } else {
+        this.saveSessionsToStorage([]);
+        this.createNewSession();
+      }
+    } else {
+      this.saveSessionsToStorage(updated);
+    }
+  }
 
   protected selectFile(event: Event): void {
     const input = event.target as HTMLInputElement;
@@ -70,20 +146,69 @@ export class Workspace {
     const token = this.auth.getToken();
     const question = this.question.trim();
     if (!token || !question) return;
-    this.messages.update((items) => [...items, { id: crypto.randomUUID(), kind: 'question', text: question }]);
+
+    if (!this.activeSessionId()) {
+      this.createNewSession();
+    }
+
+    const currentSessionId = this.activeSessionId();
+    const currentModel = this.selectedModel;
+    const existingMessages = this.messages();
+
+    const historyPayload = existingMessages.map((m) => ({
+      role: m.kind === 'question' ? 'user' : 'assistant',
+      content: m.text,
+    }));
+
+    const questionMessage: Message = { id: crypto.randomUUID(), kind: 'question', text: question };
+    const updatedMessages = [...existingMessages, questionMessage];
+    this.messages.set(updatedMessages);
     this.question = '';
     this.loading.set(true);
     this.notice.set('');
+
+    this.updateActiveSessionMessages(currentSessionId, updatedMessages, question);
+
     this.api
-      .ask({ question, userId: this.userId, sessionId: this.sessionId, useContext: true, useMemory: false, debug: true, contextParameters: this.contextParametersPayload() }, token)
+      .ask(
+        {
+          question,
+          userId: this.userId,
+          sessionId: currentSessionId,
+          useContext: true,
+          useMemory: false,
+          debug: true,
+          model: currentModel,
+          contextParameters: this.contextParametersPayload(),
+          chatHistory: historyPayload,
+        },
+        token
+      )
       .subscribe({
         next: (response) => {
           this.loading.set(false);
-          this.messages.update((items) => [...items, { id: crypto.randomUUID(), kind: 'answer', text: answerFrom(response) }]);
+          const usedModel = response.model || currentModel;
+          const answerMessage: Message = {
+            id: crypto.randomUUID(),
+            kind: 'answer',
+            text: answerFrom(response),
+            model: usedModel,
+          };
+          const finalMessages = [...this.messages(), answerMessage];
+          this.messages.set(finalMessages);
+          this.updateActiveSessionMessages(currentSessionId, finalMessages);
         },
         error: (error) => {
           this.loading.set(false);
-          this.messages.update((items) => [...items, { id: crypto.randomUUID(), kind: 'answer', text: messageFor(error, 'I could not retrieve an answer right now. Please try again.') }]);
+          const errorMessage: Message = {
+            id: crypto.randomUUID(),
+            kind: 'answer',
+            text: messageFor(error, 'I could not retrieve an answer right now. Please try again.'),
+            model: currentModel,
+          };
+          const finalMessages = [...this.messages(), errorMessage];
+          this.messages.set(finalMessages);
+          this.updateActiveSessionMessages(currentSessionId, finalMessages);
         },
       });
   }
@@ -102,6 +227,68 @@ export class Workspace {
 
   protected updateContextParameter(index: number, field: keyof ContextParameterRow, value: string): void {
     this.contextParameters.update((items) => items.map((item, i) => (i === index ? { ...item, [field]: value } : item)));
+  }
+
+  /** Formats text by converting asterisk-wrapped words (*word* or **word**) into bold HTML elements safely. */
+  protected formatMessageText(text: string): string {
+    if (!text) return '';
+    const escaped = text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+
+    return escaped
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*([^*]+)\*/g, '<strong>$1</strong>');
+  }
+
+  private updateActiveSessionMessages(sessionId: string, newMessages: Message[], firstQuestion?: string): void {
+    const list = this.sessions().map((s) => {
+      if (s.id === sessionId) {
+        let title = s.title;
+        if (firstQuestion && (title === 'New Chat' || !title)) {
+          title = firstQuestion.length > 28 ? firstQuestion.slice(0, 28) + '…' : firstQuestion;
+        }
+        return { ...s, title, messages: newMessages, updatedAt: Date.now() };
+      }
+      return s;
+    });
+    this.saveSessionsToStorage(list);
+  }
+
+  private storageKey(): string {
+    const appId = this.auth.session()?.applicationId || 'default';
+    return `athena_studio_sessions_${appId}`;
+  }
+
+  private loadSessionsFromStorage(): void {
+    try {
+      const raw = localStorage.getItem(this.storageKey());
+      if (raw) {
+        const parsed: unknown = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const list = parsed as ChatSession[];
+          this.sessions.set(list);
+          this.activeSessionId.set(list[0].id);
+          this.messages.set(list[0].messages || []);
+          return;
+        }
+      }
+    } catch {
+      // Degrade silently
+    }
+    this.createNewSession();
+  }
+
+  private saveSessionsToStorage(list: ChatSession[]): void {
+    this.sessions.set(list);
+    try {
+      localStorage.setItem(this.storageKey(), JSON.stringify(list));
+    } catch {
+      // Degrade silently
+    }
   }
 
   /** Rows without a key are omitted. The payload is used for ingestion and retrieval. */

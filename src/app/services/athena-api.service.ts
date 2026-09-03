@@ -35,7 +35,16 @@ export interface AskInput {
   useContext: boolean;
   useMemory: boolean;
   debug: boolean;
+  model?: string;
   contextParameters?: ContextParameters;
+  chatHistory?: Array<{ role: string; content: string }>;
+}
+
+export interface AskResponse {
+  answer: string;
+  model?: string;
+  documentScores?: unknown[];
+  memoryScores?: unknown[];
 }
 
 @Injectable({ providedIn: 'root' })
@@ -54,6 +63,10 @@ export class AthenaApiService {
     return this.http.get<Organization[]>(`${ATHENA_API_URL}/admin/organizations`, { headers: this.authHeaders(token) });
   }
 
+  listModels(token: string): Observable<string[]> {
+    return this.http.get<string[]>(`${ATHENA_API_URL}/models`, { headers: this.authHeaders(token) });
+  }
+
   ingestFile(file: File, contextParameters: ContextParameters, token: string): Observable<IngestionResult> {
     const body = new FormData();
     body.append('file', file, file.name);
@@ -65,8 +78,8 @@ export class AthenaApiService {
     return this.http.post<IngestionResult>(`${ATHENA_API_URL}/documents/ingest-url`, { url, contextParameters }, { headers: this.authHeaders(token) });
   }
 
-  ask(input: AskInput, token: string): Observable<unknown> {
-    return this.http.post(`${ATHENA_API_URL}/ask`, input, { headers: this.authHeaders(token) });
+  ask(input: AskInput, token: string): Observable<AskResponse> {
+    return this.http.post<AskResponse>(`${ATHENA_API_URL}/ask`, input, { headers: this.authHeaders(token) });
   }
 
   private authHeaders(token: string): HttpHeaders { return new HttpHeaders({ Authorization: `Bearer ${token}` }); }
