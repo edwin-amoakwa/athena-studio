@@ -47,6 +47,22 @@ export interface AskResponse {
   memoryScores?: unknown[];
 }
 
+export interface ApiChatSessionMessage {
+  id: string;
+  kind: 'question' | 'answer';
+  text: string;
+  model?: string;
+  timestamp?: string;
+}
+
+export interface ApiChatSession {
+  id: string;
+  title: string;
+  createdAt: number;
+  updatedAt: number;
+  messages: ApiChatSessionMessage[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class AthenaApiService {
   constructor(private readonly http: HttpClient) {}
@@ -65,6 +81,14 @@ export class AthenaApiService {
 
   listModels(token: string): Observable<string[]> {
     return this.http.get<string[]>(`${ATHENA_API_URL}/models`, { headers: this.authHeaders(token) });
+  }
+
+  listSessions(token: string): Observable<ApiChatSession[]> {
+    return this.http.get<ApiChatSession[]>(`${ATHENA_API_URL}/sessions`, { headers: this.authHeaders(token) });
+  }
+
+  deleteSession(sessionId: string, token: string): Observable<unknown> {
+    return this.http.delete(`${ATHENA_API_URL}/sessions/${sessionId}`, { headers: this.authHeaders(token) });
   }
 
   ingestFile(file: File, contextParameters: ContextParameters, token: string): Observable<IngestionResult> {

@@ -44,6 +44,32 @@ export class Workspace implements OnInit {
 
     const token = this.auth.getToken();
     if (token) {
+      this.api.listSessions(token).subscribe({
+        next: (apiSessions) => {
+          if (apiSessions && apiSessions.length > 0) {
+            const list: ChatSession[] = apiSessions.map((s) => ({
+              id: s.id,
+              title: s.title,
+              createdAt: s.createdAt,
+              updatedAt: s.updatedAt,
+              messages: (s.messages || []).map((m) => ({
+                id: m.id,
+                kind: m.kind,
+                text: m.text,
+                model: m.model,
+              })),
+            }));
+            this.sessions.set(list);
+            this.activeSessionId.set(list[0].id);
+            this.messages.set(list[0].messages || []);
+            this.saveSessionsToStorage(list);
+          }
+        },
+        error: () => {
+          // Fall back to local storage if API is offline
+        },
+      });
+
       this.api.listModels(token).subscribe({
         next: (models) => {
           if (models && models.length > 0) {
@@ -85,6 +111,11 @@ export class Workspace implements OnInit {
 
   protected deleteSession(id: string, event: Event): void {
     event.stopPropagation();
+    const token = this.auth.getToken();
+    if (token) {
+      this.api.deleteSession(id, token).subscribe({ error: () => {} });
+    }
+
     const updated = this.sessions().filter((s) => s.id !== id);
     if (this.activeSessionId() === id) {
       if (updated.length > 0) {
