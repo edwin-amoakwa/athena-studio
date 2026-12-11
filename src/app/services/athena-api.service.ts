@@ -2,7 +2,16 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 
-export const ATHENA_API_URL = 'http://localhost:8080/api';
+const PRODUCTION_API_URL = 'https://api.athena.statelyhub.com/api';
+const LOCAL_API_URL = 'http://localhost:8080/api';
+
+// Use the local Payara API only when the app itself is served from this machine
+// (ng serve). Any deployed build talks to the production API, so a local URL can
+// never leak into production again.
+const isLocalHost = typeof window !== 'undefined'
+  && ['localhost', '127.0.0.1'].includes(window.location.hostname);
+
+export const ATHENA_API_URL = isLocalHost ? LOCAL_API_URL : PRODUCTION_API_URL;
 
 export interface LoginInput { username: string; password: string; }
 export interface UserSession {
