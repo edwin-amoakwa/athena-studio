@@ -3,8 +3,11 @@ import { IngestionResult } from '../services/athena-api.service';
 
 /** Pulls a human-readable message off an API error, falling back to a caller-supplied default. */
 export function messageFor(error: unknown, fallback: string): string {
-  if (error instanceof HttpErrorResponse && typeof error.error === 'object' && error.error)
-    return (error.error.message || error.error.error || fallback) as string;
+  if (error instanceof HttpErrorResponse && typeof error.error === 'object' && error.error) {
+    const payload = error.error as { message?: unknown; answer?: unknown };
+    if (typeof payload.message === 'string' && payload.message.trim()) return payload.message;
+    if (typeof payload.answer === 'string' && payload.answer.trim()) return payload.answer;
+  }
   return fallback;
 }
 

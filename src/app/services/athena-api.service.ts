@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 
-export const ATHENA_API_URL = 'https://api.athena.statelyhub.com/api';
+export const ATHENA_API_URL = 'http://localhost:8080/api';
 
 export interface LoginInput { username: string; password: string; }
 export interface UserSession {
@@ -66,7 +66,7 @@ export interface ApiChatSession {
 
 @Injectable({ providedIn: 'root' })
 export class AthenaApiService {
-  constructor(private readonly http: HttpClient) {}
+  constructor(private readonly http: HttpClient) { }
 
   login(input: LoginInput): Observable<UserSession> {
     return this.http.post<unknown>(`${ATHENA_API_URL}/auth/login`, input).pipe(map((response) => this.toSession(response, input.username)));
