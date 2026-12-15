@@ -32,9 +32,21 @@
     </div>
     @if (organizations().length) {
       <div class="org-table">
-        <div class="org-row table-head"><span>Organization</span><span>Application ID</span><span>Created</span></div>
+        <div class="org-row table-head"><span>Organization</span><span>Application ID</span><span>Created</span><span>Documents</span></div>
         @for (organization of organizations(); track organization.id) {
-          <div class="org-row"><strong>{{ organization.name }}</strong><code>{{ organization.applicationId }}</code><span>{{ organization.createdAt | date:'mediumDate' }}</span></div>
+          <div class="org-row">
+            <strong>{{ organization.name }}</strong>
+            <code>{{ organization.applicationId }}</code>
+            <span>{{ organization.createdAt | date:'mediumDate' }}</span>
+            <button class="text-button org-docs-toggle" type="button" (click)="toggleDocuments(organization.applicationId)">
+              {{ openDocsFor() === organization.applicationId ? 'Hide' : 'View' }}
+            </button>
+          </div>
+          @if (openDocsFor() === organization.applicationId) {
+            <div class="org-docs">
+              <app-document-list [documents]="orgDocuments()" [loading]="orgDocumentsLoading()" [error]="orgDocumentsError()" />
+            </div>
+          }
         }
       </div>
     } @else if (!loading()) {

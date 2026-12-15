@@ -35,6 +35,13 @@ export interface IngestionResult {
   chunks_stored?: number;
   message?: string;
 }
+/** One ingested document: the chunks Athena stored for one file name, URL or "json". */
+export interface IngestedDocument {
+  source: string;
+  format?: string;
+  chunks: number;
+  ingestedAt?: string;
+}
 export type ContextParameters = Record<string, string>;
 
 export interface AskInput {
@@ -105,6 +112,18 @@ export class AthenaApiService {
       ? `${ATHENA_API_URL}/sessions/${sessionId}?applicationId=${encodeURIComponent(applicationId)}`
       : `${ATHENA_API_URL}/sessions/${sessionId}`;
     return this.http.delete(url, { headers: this.authHeaders(token) });
+  }
+
+  /** Documents ingested by the signed-in organization. */
+  listDocuments(token: string): Observable<IngestedDocument[]> {
+    return this.http.get<IngestedDocument[]>(`${ATHENA_API_URL}/documents`, { headers: this.authHeaders(token) });
+  }
+
+  /** Admin: documents ingested by one organization. */
+  listOrganizationDocuments(applicationId: string, token: string): Observable<IngestedDocument[]> {
+    return this.http.get<IngestedDocument[]>(
+      `${ATHENA_API_URL}/admin/organizations/${encodeURIComponent(applicationId)}/documents`,
+      { headers: this.authHeaders(token) });
   }
 
   ingestFile(file: File, contextParameters: ContextParameters, token: string): Observable<IngestionResult> {

@@ -1,7 +1,8 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../services/auth.service';
-import { AthenaApiService, ContextParameters } from '../services/athena-api.service';
+import { AthenaApiService, ContextParameters, IngestedDocument } from '../services/athena-api.service';
+import { DocumentList } from '../shared/document-list';
 import { answerFrom, ingestionNotice, messageFor } from '../shared/api-messages';
 
 type Message = { id: string; kind: 'question' | 'answer'; text: string; model?: string };
@@ -15,7 +16,7 @@ export type ChatSession = {
   messages: Message[];
 };
 
-@Component({ selector: 'app-workspace', imports: [FormsModule], templateUrl: './workspace.html' })
+@Component({ selector: 'app-workspace', imports: [FormsModule, DocumentList], templateUrl: './workspace.html' })
 export class Workspace implements OnInit {
   readonly auth = inject(AuthService);
   private readonly api = inject(AthenaApiService);
@@ -26,6 +27,9 @@ export class Workspace implements OnInit {
   protected readonly messages = signal<Message[]>([]);
   protected readonly sessions = signal<ChatSession[]>([]);
   protected readonly activeSessionId = signal<string>('');
+  protected readonly documents = signal<IngestedDocument[]>([]);
+  protected readonly documentsLoading = signal(false);
+  protected readonly documentsError = signal('');
   protected readonly contextParameters = signal<ContextParameterRow[]>([{ key: '', value: '' }]);
   protected readonly availableModels = signal<string[]>([
     'qwen2.5:1.5b',
@@ -71,6 +75,8 @@ export class Workspace implements OnInit {
           // Fall back to local storage if API is offline
         },
       });
+
+      this.loadDocuments();
 
       this.api.listModels(token).subscribe({
         next: (models) => {
@@ -135,6 +141,23 @@ export class Workspace implements OnInit {
     }
   }
 
+  protected loadDocuments(): void {
+    const token = this.auth.getToken();
+    if (!token) return;
+    this.documentsLoading.set(true);
+    this.documentsError.set('');
+    this.api.listDocuments(token).subscribe({
+      next: (docs) => {
+        this.documents.set(docs ?? []);
+        this.documentsLoading.set(false);
+      },
+      error: (error) => {
+        this.documentsLoading.set(false);
+        this.documentsError.set(messageFor(error, 'Unable to load documents.'));
+      },
+    });
+  }
+
   protected selectFile(event: Event): void {
     const input = event.target as HTMLInputElement;
     this.selectedFile = input.files?.[0] ?? null;
@@ -158,6 +181,7 @@ export class Workspace implements OnInit {
         this.loading.set(false);
         this.notice.set(ingestionNotice(response));
         this.selectedFile = null;
+        if (response.status === 'success') this.loadDocuments();
       },
       error: (error) => this.failNotice(error, 'Unable to ingest that file.'),
     });
@@ -172,6 +196,7 @@ export class Workspace implements OnInit {
         this.loading.set(false);
         this.notice.set(ingestionNotice(response));
         this.sourceUrl = '';
+        if (response.status === 'success') this.loadDocuments();
       },
       error: (error) => this.failNotice(error, 'Unable to ingest that URL. Verify it is publicly accessible and try again.'),
     });

@@ -46,6 +46,14 @@
       <button class="secondary-button" type="button" (click)="addContextParameter()">Add parameter</button>
     </div>
 
+    <div class="source-form">
+      <div class="session-heading">
+        <h3>Documents ({{ documents().length }})</h3>
+        <button class="text-button" type="button" [disabled]="documentsLoading()" (click)="loadDocuments()">Refresh</button>
+      </div>
+      <app-document-list [documents]="documents()" [loading]="documentsLoading()" [error]="documentsError()" />
+    </div>
+
     <form class="source-form" (ngSubmit)="ingestFile()">
       <h3>Upload a document</h3>
       <p>PDF, DOCX, or TXT. It is added only to this organization’s knowledge base.</p>
