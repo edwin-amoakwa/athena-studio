@@ -107,7 +107,7 @@
       @for (message of messages(); track message.id) {
         <article class="message" [class.question]="message.kind === 'question'">
           <span>{{ message.kind === 'question' ? 'You' : ('Athena' + (message.model ? ' • ' + message.model : '')) }}</span>
-          <p [innerHTML]="formatMessageText(message.text)"></p>
+          <div class="message-body" [innerHTML]="formatMessageText(message.text)"></div>
         </article>
       }
       @if (loading()) {

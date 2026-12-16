@@ -4,6 +4,7 @@ import { AuthService } from '../services/auth.service';
 import { AthenaApiService, ContextParameters, IngestedDocument } from '../services/athena-api.service';
 import { DocumentList } from '../shared/document-list';
 import { answerFrom, ingestionNotice, messageFor } from '../shared/api-messages';
+import { renderMarkdown } from '../shared/markdown';
 
 const DEFAULT_MODEL = 'qwen2.5:7b-instruct-q4_K_M';
 
@@ -319,17 +320,7 @@ export class Workspace implements OnInit {
 
   /** Formats text by converting asterisk-wrapped words (*word* or **word**) into bold HTML elements safely. */
   protected formatMessageText(text: string): string {
-    if (!text) return '';
-    const escaped = text
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-
-    return escaped
-      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-      .replace(/\*([^*]+)\*/g, '<strong>$1</strong>');
+    return renderMarkdown(text);
   }
 
   private updateActiveSessionMessages(sessionId: string, newMessages: Message[], firstQuestion?: string): void {
