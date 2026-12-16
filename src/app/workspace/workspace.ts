@@ -5,6 +5,8 @@ import { AthenaApiService, ContextParameters, IngestedDocument } from '../servic
 import { DocumentList } from '../shared/document-list';
 import { answerFrom, ingestionNotice, messageFor } from '../shared/api-messages';
 
+const DEFAULT_MODEL = 'qwen2.5:7b-instruct-q4_K_M';
+
 type Message = { id: string; kind: 'question' | 'answer'; text: string; model?: string };
 type ContextParameterRow = { key: string; value: string };
 
@@ -38,7 +40,8 @@ export class Workspace implements OnInit {
     'qwen2.5:7b-instruct-q4_K_M',
     'llama3.1:8b-instruct-q4_K_M',
   ]);
-  protected selectedModel = 'qwen2.5:1.5b';
+  /** Pre-selected model; matches ModelWarmService.DEFAULT_MODEL on the backend. */
+  protected selectedModel = DEFAULT_MODEL;
   protected sourceUrl = '';
   protected question = '';
   protected selectedFile: File | null = null;

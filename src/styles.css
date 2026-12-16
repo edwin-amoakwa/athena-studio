@@ -22,3 +22,5 @@ app-root{--ink:#172123;--muted:#647071;--line:#dce5e1;--paper:#f8fbf9;--accent:#
 .session-delete{width:24px;height:24px;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:15px;line-height:1;display:grid;place-items:center;cursor:pointer}
 .session-delete:hover{color:#a23232;background:#fdeeee}
 @media(min-width:761px){.org-row{grid-template-columns:1fr 1.5fr .7fr auto}}.org-docs-toggle{margin-left:0;justify-self:start}@media(min-width:761px){.org-docs-toggle{justify-self:end}}.org-docs{padding:4px 17px 16px;border-top:1px solid var(--line);background:#f8fbf9}
+/* Sidebar content must never be wider than the sidebar: grid items default to min-width:auto and grow to fit long unbreakable text (e.g. document names), pushing controls out of view. */
+.sidebar{min-width:0}.sidebar>*{min-width:0}.source-form,.session-section{grid-template-columns:minmax(0,1fr)}

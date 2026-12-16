@@ -47,13 +47,14 @@ import { IngestedDocument } from '../services/athena-api.service';
     }
   `,
   styles: `
-    :host { display: block; }
+    :host { display: block; min-width: 0; }
     .doc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; }
     .doc-item { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-size: 13px; min-width: 0; }
     .doc-busy { opacity: .55; }
     .doc-format { flex: none; min-width: 38px; padding: 3px 6px; border-radius: 5px; background: var(--pale); color: var(--accent); font-size: 10px; font-weight: 800; letter-spacing: .05em; text-align: center; text-transform: uppercase; }
     .doc-main { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-    .doc-name { overflow: hidden; color: var(--ink); font-weight: 700; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
+    /* Up to two lines, breaking anywhere (long file names and URLs have no spaces); full name on hover. */
+    .doc-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; color: var(--ink); font-weight: 700; line-height: 1.3; text-decoration: none; }
     a.doc-name:hover { color: var(--accent); text-decoration: underline; }
     .doc-meta { color: var(--muted); font-size: 11px; }
     .doc-delete { flex: none; margin-left: auto; padding: 4px 9px; border: 1px solid #e3b5b5; border-radius: 6px; background: #fff; color: #a33; font-size: 11px; font-weight: 700; cursor: pointer; }
