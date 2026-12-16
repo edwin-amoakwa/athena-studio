@@ -42,6 +42,7 @@ export interface IngestedDocument {
   chunks: number;
   ingestedAt?: string;
 }
+export interface DocumentDeletion { status: string; source: string; chunksRemoved: number; }
 export type ContextParameters = Record<string, string>;
 
 export interface AskInput {
@@ -124,6 +125,19 @@ export class AthenaApiService {
     return this.http.get<IngestedDocument[]>(
       `${ATHENA_API_URL}/admin/organizations/${encodeURIComponent(applicationId)}/documents`,
       { headers: this.authHeaders(token) });
+  }
+
+  /** Removes one of the signed-in organization's documents (all of its chunks). */
+  deleteDocument(source: string, token: string): Observable<DocumentDeletion> {
+    return this.http.delete<DocumentDeletion>(`${ATHENA_API_URL}/documents`,
+      { headers: this.authHeaders(token), params: { source } });
+  }
+
+  /** Admin: removes one document from an organization. */
+  deleteOrganizationDocument(applicationId: string, source: string, token: string): Observable<DocumentDeletion> {
+    return this.http.delete<DocumentDeletion>(
+      `${ATHENA_API_URL}/admin/organizations/${encodeURIComponent(applicationId)}/documents`,
+      { headers: this.authHeaders(token), params: { source } });
   }
 
   ingestFile(file: File, contextParameters: ContextParameters, token: string): Observable<IngestionResult> {

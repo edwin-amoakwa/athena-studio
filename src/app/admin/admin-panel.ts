@@ -20,6 +20,8 @@ export class AdminPanel implements OnInit {
   protected readonly orgDocuments = signal<IngestedDocument[]>([]);
   protected readonly orgDocumentsLoading = signal(false);
   protected readonly orgDocumentsError = signal('');
+  /** Source of the document being deleted, '' when none. */
+  protected readonly deletingDocument = signal('');
   protected organization: CreateOrganizationInput = { organizationName: '', username: '', password: '' };
 
   ngOnInit(): void {
@@ -62,10 +64,35 @@ export class AdminPanel implements OnInit {
       this.openDocsFor.set('');
       return;
     }
-    const token = this.auth.getToken();
-    if (!token) return;
     this.openDocsFor.set(applicationId);
     this.orgDocuments.set([]);
+    this.loadOrgDocuments(applicationId);
+  }
+
+  protected deleteOrgDocument(doc: IngestedDocument): void {
+    const token = this.auth.getToken();
+    const applicationId = this.openDocsFor();
+    if (!token || !applicationId || this.deletingDocument()) return;
+    this.deletingDocument.set(doc.source);
+    this.notice.set('');
+    this.api.deleteOrganizationDocument(applicationId, doc.source, token).subscribe({
+      next: (result) => {
+        this.deletingDocument.set('');
+        this.isErrorNotice.set(false);
+        this.notice.set(`Deleted ${doc.source === 'json' ? 'JSON records' : doc.source} (${result.chunksRemoved} chunks removed).`);
+        this.loadOrgDocuments(applicationId);
+      },
+      error: (error) => {
+        this.deletingDocument.set('');
+        this.failNotice(error, 'Unable to delete the document.');
+        this.loadOrgDocuments(applicationId);
+      },
+    });
+  }
+
+  private loadOrgDocuments(applicationId: string): void {
+    const token = this.auth.getToken();
+    if (!token) return;
     this.orgDocumentsError.set('');
     this.orgDocumentsLoading.set(true);
     this.api.listOrganizationDocuments(applicationId, token).subscribe({

@@ -30,6 +30,8 @@ export class Workspace implements OnInit {
   protected readonly documents = signal<IngestedDocument[]>([]);
   protected readonly documentsLoading = signal(false);
   protected readonly documentsError = signal('');
+  /** Source of the document being deleted, '' when none. */
+  protected readonly deletingDocument = signal('');
   protected readonly contextParameters = signal<ContextParameterRow[]>([{ key: '', value: '' }]);
   protected readonly availableModels = signal<string[]>([
     'qwen2.5:1.5b',
@@ -154,6 +156,27 @@ export class Workspace implements OnInit {
       error: (error) => {
         this.documentsLoading.set(false);
         this.documentsError.set(messageFor(error, 'Unable to load documents.'));
+      },
+    });
+  }
+
+  protected deleteDocument(doc: IngestedDocument): void {
+    const token = this.auth.getToken();
+    if (!token || this.deletingDocument()) return;
+    this.deletingDocument.set(doc.source);
+    this.notice.set('');
+    this.api.deleteDocument(doc.source, token).subscribe({
+      next: (result) => {
+        this.deletingDocument.set('');
+        this.isErrorNotice.set(false);
+        this.notice.set(`Deleted ${doc.source === 'json' ? 'JSON records' : doc.source} (${result.chunksRemoved} chunks removed).`);
+        this.loadDocuments();
+      },
+      error: (error) => {
+        this.deletingDocument.set('');
+        this.isErrorNotice.set(true);
+        this.notice.set(messageFor(error, 'Unable to delete the document.'));
+        this.loadDocuments(); // the list may be stale (e.g. 404: already deleted elsewhere)
       },
     });
   }

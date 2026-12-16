@@ -51,7 +51,8 @@
         <h3>Documents ({{ documents().length }})</h3>
         <button class="text-button" type="button" [disabled]="documentsLoading()" (click)="loadDocuments()">Refresh</button>
       </div>
-      <app-document-list [documents]="documents()" [loading]="documentsLoading()" [error]="documentsError()" />
+      <app-document-list [documents]="documents()" [loading]="documentsLoading()" [error]="documentsError()"
+                         [deletable]="true" [deleting]="deletingDocument()" (remove)="deleteDocument($event)" />
     </div>
 
     <form class="source-form" (ngSubmit)="ingestFile()">

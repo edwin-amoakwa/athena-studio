@@ -44,7 +44,8 @@
           </div>
           @if (openDocsFor() === organization.applicationId) {
             <div class="org-docs">
-              <app-document-list [documents]="orgDocuments()" [loading]="orgDocumentsLoading()" [error]="orgDocumentsError()" />
+              <app-document-list [documents]="orgDocuments()" [loading]="orgDocumentsLoading()" [error]="orgDocumentsError()"
+                                 [deletable]="true" [deleting]="deletingDocument()" (remove)="deleteOrgDocument($event)" />
             </div>
           }
         }
