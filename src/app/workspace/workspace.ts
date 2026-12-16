@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { afterRenderEffect, Component, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../services/auth.service';
 import { AthenaApiService, ContextParameters, IngestedDocument } from '../services/athena-api.service';
@@ -23,6 +23,18 @@ export type ChatSession = {
 export class Workspace implements OnInit {
   readonly auth = inject(AuthService);
   private readonly api = inject(AthenaApiService);
+  private readonly conversation = viewChild<ElementRef<HTMLElement>>('conversation');
+
+  constructor() {
+    // The conversation scrolls in its own box, so keep the newest message (or the
+    // "Thinking…" indicator) in view whenever messages change or a reply starts loading.
+    afterRenderEffect(() => {
+      this.messages();
+      this.loading();
+      const el = this.conversation()?.nativeElement;
+      if (el) el.scrollTop = el.scrollHeight;
+    });
+  }
 
   protected readonly loading = signal(false);
   protected readonly notice = signal('');
