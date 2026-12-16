@@ -108,6 +108,9 @@
         <article class="message" [class.question]="message.kind === 'question'">
           <span>{{ message.kind === 'question' ? 'You' : ('Athena' + (message.model ? ' • ' + message.model : '')) }}</span>
           <div class="message-body" [innerHTML]="formatMessageText(message.text)"></div>
+          @if (message.sources?.length) {
+            <p class="message-sources" [title]="message.sources!.join('\n')">Sources: {{ message.sources!.join(' · ') }}</p>
+          }
         </article>
       }
       @if (loading()) {

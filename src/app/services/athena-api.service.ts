@@ -61,6 +61,8 @@ export interface AskInput {
 export interface AskResponse {
   answer: string;
   model?: string;
+  /** Names of the documents the answer drew on, best match first. */
+  sources?: string[];
   documentScores?: unknown[];
   memoryScores?: unknown[];
 }

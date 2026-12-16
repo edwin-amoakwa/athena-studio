@@ -8,7 +8,7 @@ import { renderMarkdown } from '../shared/markdown';
 
 const DEFAULT_MODEL = 'qwen2.5:7b-instruct-q4_K_M';
 
-type Message = { id: string; kind: 'question' | 'answer'; text: string; model?: string };
+type Message = { id: string; kind: 'question' | 'answer'; text: string; model?: string; sources?: string[] };
 type ContextParameterRow = { key: string; value: string };
 
 export type ChatSession = {
@@ -282,6 +282,7 @@ export class Workspace implements OnInit {
             kind: 'answer',
             text: answerFrom(response),
             model: usedModel,
+            sources: Array.isArray(response.sources) ? response.sources : [],
           };
           const finalMessages = [...this.messages(), answerMessage];
           this.messages.set(finalMessages);
