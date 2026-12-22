@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpResponse } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 
 const PRODUCTION_API_URL = 'https://api.athena.statelyhub.com/api';
@@ -42,6 +42,9 @@ export interface IngestedDocument {
   chunks: number;
   ingestedAt?: string;
 }
+export type ExportFormat = 'docx' | 'xlsx' | 'pdf';
+export interface ExportInput { format: ExportFormat; content: string; title?: string; }
+
 export interface DocumentDeletion { status: string; source: string; chunksRemoved: number; }
 export type ContextParameters = Record<string, string>;
 
@@ -155,6 +158,12 @@ export class AthenaApiService {
 
   ask(input: AskInput, token: string): Observable<AskResponse> {
     return this.http.post<AskResponse>(`${ATHENA_API_URL}/ask`, input, { headers: this.authHeaders(token) });
+  }
+
+  /** Turns an answer's Markdown into a Word, Excel or PDF file. */
+  exportAnswer(input: ExportInput, token: string): Observable<HttpResponse<Blob>> {
+    return this.http.post(`${ATHENA_API_URL}/export`, input,
+      { headers: this.authHeaders(token), responseType: 'blob', observe: 'response' });
   }
 
   private authHeaders(token: string): HttpHeaders { return new HttpHeaders({ Authorization: `Bearer ${token}` }); }

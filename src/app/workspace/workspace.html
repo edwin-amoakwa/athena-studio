@@ -111,6 +111,19 @@
           @if (message.sources?.length) {
             <p class="message-sources" [title]="message.sources!.join('\n')">Sources: {{ message.sources!.join(' · ') }}</p>
           }
+          @if (message.kind === 'answer' && !message.failed) {
+            <div class="message-actions" role="group" aria-label="Download this answer">
+              <span>Download</span>
+              @for (option of exportFormats; track option.format) {
+                <button type="button" (click)="exportAnswer(message, option.format)" [disabled]="exporting() !== null">
+                  {{ exporting()?.id === message.id && exporting()?.format === option.format ? 'Preparing…' : option.label }}
+                </button>
+              }
+            </div>
+            @if (exportFailure()?.id === message.id) {
+              <p class="message-export-error" role="alert">{{ exportFailure()!.text }}</p>
+            }
+          }
         </article>
       }
       @if (loading()) {

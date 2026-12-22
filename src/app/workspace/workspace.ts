@@ -1,14 +1,15 @@
 import { afterRenderEffect, Component, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../services/auth.service';
-import { AthenaApiService, ContextParameters, IngestedDocument } from '../services/athena-api.service';
+import { AthenaApiService, ContextParameters, ExportFormat, IngestedDocument } from '../services/athena-api.service';
 import { DocumentList } from '../shared/document-list';
 import { answerFrom, ingestionNotice, messageFor } from '../shared/api-messages';
 import { renderMarkdown } from '../shared/markdown';
+import { downloadBlob, exportErrorMessage, fileNameFrom } from '../shared/download';
 
 const DEFAULT_MODEL = 'qwen2.5:7b-instruct-q4_K_M';
 
-type Message = { id: string; kind: 'question' | 'answer'; text: string; model?: string; sources?: string[] };
+type Message = { id: string; kind: 'question' | 'answer'; text: string; model?: string; sources?: string[]; failed?: boolean };
 type ContextParameterRow = { key: string; value: string };
 
 export type ChatSession = {
@@ -47,6 +48,13 @@ export class Workspace implements OnInit {
   protected readonly documentsError = signal('');
   /** Source of the document being deleted, '' when none. */
   protected readonly deletingDocument = signal('');
+  protected readonly exportFormats: { format: ExportFormat; label: string }[] = [
+    { format: 'docx', label: 'Word' },
+    { format: 'pdf', label: 'PDF' },
+    { format: 'xlsx', label: 'Excel' },
+  ];
+  protected readonly exporting = signal<{ id: string; format: ExportFormat } | null>(null);
+  protected readonly exportFailure = signal<{ id: string; text: string } | null>(null);
   protected readonly contextParameters = signal<ContextParameterRow[]>([{ key: '', value: '' }]);
   protected readonly availableModels = signal<string[]>([
     'qwen2.5:1.5b',
@@ -197,6 +205,23 @@ export class Workspace implements OnInit {
     });
   }
 
+  protected exportAnswer(message: Message, format: ExportFormat): void {
+    const token = this.auth.getToken();
+    if (!token || this.exporting()) return;
+    this.exporting.set({ id: message.id, format });
+    this.exportFailure.set(null);
+    this.api.exportAnswer({ format, content: message.text }, token).subscribe({
+      next: (response) => {
+        this.exporting.set(null);
+        if (response.body) downloadBlob(response.body, fileNameFrom(response.headers.get('Content-Disposition'), format));
+      },
+      error: async (error) => {
+        this.exporting.set(null);
+        this.exportFailure.set({ id: message.id, text: await exportErrorMessage(error) });
+      },
+    });
+  }
+
   protected selectFile(event: Event): void {
     const input = event.target as HTMLInputElement;
     this.selectedFile = input.files?.[0] ?? null;
@@ -307,6 +332,7 @@ export class Workspace implements OnInit {
             kind: 'answer',
             text: messageFor(error, 'I could not retrieve an answer right now. Please try again.'),
             model: currentModel,
+            failed: true,
           };
           const finalMessages = [...this.messages(), errorMessage];
           this.messages.set(finalMessages);
